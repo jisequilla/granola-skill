@@ -1,0 +1,19 @@
+{
+  "name": "j3r3-granola",
+  "version": "1.0.0",
+  "owner": {
+    "name": "Jeremías de Isequilla"
+  },
+  "metadata": {
+    "description": "Personal marketplace: the granola plugin (Granola meetings through mcp-cli)"
+  },
+  "plugins": [
+    {
+      "name": "granola",
+      "source": "./plugin/granola",
+      "description": "Reads Granola meetings and transcripts through mcp-cli, follows a meeting live, and captures a meeting as an OKF fragment.",
+      "category": "productivity",
+      "version": "0.2.0"
+    }
+  ]
+}
