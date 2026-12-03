@@ -2,16 +2,27 @@
 # Follows a Granola meeting in progress: re-fetches its complete transcript on an interval, keeps the
 # latest copy in a file, and prints one short event line per poll that brings new utterances.
 # Event lines carry counts and times only, never transcript text.
-# Usage: live-follow.sh <meeting-id> [interval-seconds=45] [idle-minutes=10] [max-minutes=180]
+# Usage: live-follow.sh <meeting-id> [interval-seconds=45] [idle-minutes=10] [max-minutes=180] [--mode silent|digest|active]
+# In digest and active modes, each poll that brings new speech also writes those utterances to new.txt.
 # Stop early: touch "<state-dir>/STOP". Safe to restart: state persists in the state dir.
 set -uo pipefail
 
-meeting="${1:-}"
-interval="${2:-45}"
-idle_min="${3:-10}"
-max_min="${4:-180}"
+usage="usage: live-follow.sh <meeting-id> [interval-seconds] [idle-minutes] [max-minutes] [--mode silent|digest|active]"
+mode=""
+positional=()
+while (( $# )); do
+  case "$1" in
+    --mode) mode="${2:-}"; shift 2 || { echo "$usage" >&2; exit 64; } ;;
+    --mode=*) mode="${1#--mode=}"; shift ;;
+    *) positional+=("$1"); shift ;;
+  esac
+done
+meeting="${positional[0]:-}"
+interval="${positional[1]:-45}"
+idle_min="${positional[2]:-10}"
+max_min="${positional[3]:-180}"
 if [[ -z "$meeting" ]]; then
-  echo "usage: live-follow.sh <meeting-id> [interval-seconds] [idle-minutes] [max-minutes]" >&2
+  echo "$usage" >&2
   exit 64
 fi
 
@@ -24,16 +35,31 @@ transcript="$dir/transcript.txt"
 keys="$dir/keys.txt"
 [[ -f "$keys" ]] || : >"$keys"
 rm -f "$dir/STOP"
+if [[ -z "$mode" ]]; then
+  mode="$(cat "$dir/mode" 2>/dev/null || echo silent)"
+fi
+case "$mode" in
+  silent|digest|active) echo "$mode" >"$dir/mode" ;;
+  *) echo "live-follow: unknown mode '$mode'; $usage" >&2; exit 64 ;;
+esac
 
 utterance_keys() {
   grep -oE '^\[[0-9]{2}:[0-9]{2}:[0-9]{2}\] [^:]+' "$1" | sort -u
+}
+
+new_utterances() {
+  awk -v keysfile="$1" '
+    BEGIN { while ((getline k < keysfile) > 0) want[k] = 1 }
+    match($0, /^\[[0-9][0-9]:[0-9][0-9]:[0-9][0-9]\] [^:]+/) { keep = (substr($0, 1, RLENGTH) in want) }
+    keep
+  ' "$2"
 }
 
 started=$(date +%s)
 last_growth=$started
 errors=0
 waiting_reported=""
-echo "FOLLOWING $meeting every ${interval}s (ends after ${idle_min} min without new speech or ${max_min} min); transcript: $transcript"
+echo "FOLLOWING $meeting in $mode mode every ${interval}s (ends after ${idle_min} min without new speech or ${max_min} min); transcript: $transcript"
 
 while :; do
   now=$(date +%s)
@@ -71,7 +97,11 @@ while :; do
   waiting_reported=""
 
   utterance_keys "$tmp" >"$dir/keys.new"
-  new_count="$(comm -13 "$keys" "$dir/keys.new" | wc -l | tr -d ' ')"
+  comm -13 "$keys" "$dir/keys.new" >"$dir/keys.added"
+  new_count="$(wc -l <"$dir/keys.added" | tr -d ' ')"
+  if (( new_count > 0 )) && [[ "$mode" != silent ]]; then
+    new_utterances "$dir/keys.added" "$tmp" >"$dir/new.txt"
+  fi
   mv "$tmp" "$transcript"
   mv "$tmp.meta.json" "$transcript.meta.json"
   mv "$dir/keys.new" "$keys"
