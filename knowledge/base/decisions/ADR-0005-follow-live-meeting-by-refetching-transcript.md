@@ -73,3 +73,4 @@ Steps: `plugin/granola/skills/granola-live/SKILL.md`.
 * [Granola MCP server through mcp-cli](/base/systems/granola-mcp-server.md), Live behaviour
 * [ADR-0003: Read-only scope plus an OKF bridge](/base/decisions/ADR-0003-read-only-scope-and-okf-bridge.md)
 * [ADR-0004: Transcript assembled by script](/base/decisions/ADR-0004-transcript-assembled-by-script.md), whose script this follower re-runs on each poll
+* [ADR-0006: Selectable reading modes for granola-live](/base/decisions/ADR-0006-selectable-reading-modes-for-granola-live.md), which amends the Reading row of this decision
