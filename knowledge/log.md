@@ -1,5 +1,8 @@
 # Bundle history
 
+## 2026-12-03
+* **Creation**: [ADR-0006: Selectable reading modes for granola-live](/base/decisions/ADR-0006-selectable-reading-modes-for-granola-live.md), silent (default), digest and active modes, notes.md and new.txt, hints typed by the user, and the alternatives of always-on digest and spoken cues; amends the Reading row of [ADR-0005](/base/decisions/ADR-0005-follow-live-meeting-by-refetching-transcript.md), which stays accepted and unedited because `supersedes` replaces a whole decision; from the 2026-12-03 design conversation and commit ea2fd72, approved by human:jisequilla (relayed by the coordinating agent); draft, unverified.
+
 ## 2026-12-02
 * **Creation**: [ADR-0005: Follow a live meeting by re-fetching the complete transcript](/base/decisions/ADR-0005-follow-live-meeting-by-refetching-transcript.md), the granola-live skill running live-follow.sh under the Monitor tool; also records that the plugin now has a third skill, still within the read-only allowlist of [ADR-0003](/base/decisions/ADR-0003-read-only-scope-and-okf-bridge.md), which is left unedited; from the design conversation and the 2026-12-02 live measurements, approved by human:jisequilla; draft, unverified.
 * **Update**: [Granola MCP server through mcp-cli](/base/systems/granola-mcp-server.md) gains a Live behaviour section: transcript served during a meeting in progress, about 41 s lag (12 to 63 s) in blocks, served text revised, offset appending versus complete re-fetch, encrypted local desktop cache; measured with spikes/live-transcript-probe.sh and live-follow.sh, approved by human:jisequilla; draft, unverified.
