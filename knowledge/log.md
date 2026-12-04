@@ -1,5 +1,8 @@
 # Bundle history
 
+## 2026-12-04
+* **Update**: [ADR-0006: Selectable reading modes for granola-live](/base/decisions/ADR-0006-selectable-reading-modes-for-granola-live.md) gains revision handling: live-follow.sh compares the previous transcript with each fetch utterance by utterance (prefix plus occurrence count), writes new and revised utterances to new.txt, reports `; m revised` and `REVISED m utterance(s)`, and only new utterances reset the idle timer; digest and active correct notes.md on REVISED. The new.txt revision-gap consequence is removed; added are notes corrections, the turn a REVISED event costs, and, from a code reading not tested, stamp or speaker revisions read as new utterances. From the uncommitted change on main and a stub-fetcher test (not a real meeting), approved by human:jisequilla (relayed by the coordinating agent); draft, unverified.
+
 ## 2026-12-03
 * **Creation**: [ADR-0006: Selectable reading modes for granola-live](/base/decisions/ADR-0006-selectable-reading-modes-for-granola-live.md), silent (default), digest and active modes, notes.md and new.txt, hints typed by the user, and the alternatives of always-on digest and spoken cues; amends the Reading row of [ADR-0005](/base/decisions/ADR-0005-follow-live-meeting-by-refetching-transcript.md), which stays accepted and unedited because `supersedes` replaces a whole decision; from the 2026-12-03 design conversation and commit ea2fd72, approved by human:jisequilla (relayed by the coordinating agent); draft, unverified.
 

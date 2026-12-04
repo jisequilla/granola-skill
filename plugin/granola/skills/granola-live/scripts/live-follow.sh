@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Follows a Granola meeting in progress: re-fetches its complete transcript on an interval, keeps the
-# latest copy in a file, and prints one short event line per poll that brings new utterances.
+# latest copy in a file, and prints one short event line per poll that brings new or revised utterances.
 # Event lines carry counts and times only, never transcript text.
 # Usage: live-follow.sh <meeting-id> [interval-seconds=45] [idle-minutes=10] [max-minutes=180] [--mode silent|digest|active]
-# In digest and active modes, each poll that brings new speech also writes those utterances to new.txt.
+# In digest and active modes, each poll that brings new or revised utterances also writes them to new.txt.
 # Stop early: touch "<state-dir>/STOP". Safe to restart: state persists in the state dir.
 set -uo pipefail
 
@@ -32,8 +32,6 @@ dir="${GRANOLA_LIVE_DIR:-${TMPDIR:-/tmp}/granola-live}/$meeting"
 mkdir -p "$dir"
 chmod 700 "$dir"
 transcript="$dir/transcript.txt"
-keys="$dir/keys.txt"
-[[ -f "$keys" ]] || : >"$keys"
 rm -f "$dir/STOP"
 if [[ -z "$mode" ]]; then
   mode="$(cat "$dir/mode" 2>/dev/null || echo silent)"
@@ -43,16 +41,25 @@ case "$mode" in
   *) echo "live-follow: unknown mode '$mode'; $usage" >&2; exit 64 ;;
 esac
 
-utterance_keys() {
-  grep -oE '^\[[0-9]{2}:[0-9]{2}:[0-9]{2}\] [^:]+' "$1" | sort -u
-}
-
-new_utterances() {
-  awk -v keysfile="$1" '
-    BEGIN { while ((getline k < keysfile) > 0) want[k] = 1 }
-    match($0, /^\[[0-9][0-9]:[0-9][0-9]:[0-9][0-9]\] [^:]+/) { keep = (substr($0, 1, RLENGTH) in want) }
-    keep
-  ' "$2"
+# Compares two transcripts utterance by utterance. An utterance is a "[HH:MM:SS] Speaker" line plus its
+# continuation lines, identified by that prefix and its occurrence count. Prints "N HH:MM:SS" for each
+# utterance only the new transcript has and "R HH:MM:SS" for each whose text changed, and writes the
+# full text of both kinds to the file named by $3.
+changed_utterances() {
+  awk -v out="$3" '
+    function flush() {
+      if (k == "") return
+      n = ++seen[cur, k]
+      if (cur == 1) old[k, n] = t
+      else if (!((k, n) in old)) { print "N " substr(k, 2, 8); print t > out }
+      else if (old[k, n] != t) { print "R " substr(k, 2, 8); print t > out }
+      k = ""
+    }
+    FILENAME != file { flush(); file = FILENAME; cur = (FILENAME == ARGV[1]) ? 1 : 2 }
+    match($0, /^\[[0-9][0-9]:[0-9][0-9]:[0-9][0-9]\] [^:]+/) { flush(); k = substr($0, 1, RLENGTH); t = $0; next }
+    k != "" { t = t "\n" $0 }
+    END { flush() }
+  ' "$1" "$2"
 }
 
 started=$(date +%s)
@@ -96,20 +103,28 @@ while :; do
   errors=0
   waiting_reported=""
 
-  utterance_keys "$tmp" >"$dir/keys.new"
-  comm -13 "$keys" "$dir/keys.new" >"$dir/keys.added"
-  new_count="$(wc -l <"$dir/keys.added" | tr -d ' ')"
-  if (( new_count > 0 )) && [[ "$mode" != silent ]]; then
-    new_utterances "$dir/keys.added" "$tmp" >"$dir/new.txt"
+  previous="$transcript"
+  [[ -f "$previous" ]] || previous=/dev/null
+  rm -f "$dir/new.next"
+  changes="$(changed_utterances "$previous" "$tmp" "$dir/new.next")"
+  new_count="$(grep -c '^N' <<<"$changes")"
+  revised_count="$(grep -c '^R' <<<"$changes")"
+  if [[ -f "$dir/new.next" && "$mode" != silent ]]; then
+    mv "$dir/new.next" "$dir/new.txt"
   fi
+  rm -f "$dir/new.next"
   mv "$tmp" "$transcript"
   mv "$tmp.meta.json" "$transcript.meta.json"
-  mv "$dir/keys.new" "$keys"
 
+  size="$(wc -c <"$transcript" | tr -d ' ') bytes total"
+  revised=""
+  (( revised_count > 0 )) && revised="; $revised_count revised"
   if (( new_count > 0 )); then
     last_growth=$(date +%s)
-    last_said="$(tail -n 1 "$keys" | grep -oE '[0-9]{2}:[0-9]{2}:[0-9]{2}')"
-    echo "NEW $new_count utterance(s), latest at $last_said; $(wc -c <"$transcript" | tr -d ' ') bytes total"
+    last_said="$(grep '^N' <<<"$changes" | cut -c3- | sort | tail -n 1)"
+    echo "NEW $new_count utterance(s), latest at $last_said$revised; $size"
+  elif (( revised_count > 0 )); then
+    echo "REVISED $revised_count utterance(s); $size"
   fi
   sleep "$interval"
 done
