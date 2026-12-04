@@ -1,6 +1,6 @@
 {
   "name": "granola",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Reads Granola meetings, notes and transcripts through the official Granola MCP server via mcp-cli, read-only; follows a meeting in progress with a live transcript; and hands a meeting's verbatim transcript to okf-fragment as an OKF knowledge fragment.",
   "author": {
     "name": "Jeremías de Isequilla"

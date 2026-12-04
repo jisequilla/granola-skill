@@ -13,7 +13,7 @@
       "source": "./plugin/granola",
       "description": "Reads Granola meetings and transcripts through mcp-cli, follows a meeting live, and captures a meeting as an OKF fragment.",
       "category": "productivity",
-      "version": "0.3.0"
+      "version": "0.3.1"
     }
   ]
 }

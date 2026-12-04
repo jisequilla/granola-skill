@@ -29,7 +29,8 @@ Paths are relative to this skill's base directory (shown when the skill loads): 
 
    Use the script's stdout as the event stream and a timeout of 30 minutes. When the monitor expires before an `ENDED` line, start it again with the same command: [scripts/live-follow.sh](scripts/live-follow.sh) keeps its state, including the mode, and reports only what is new. To change mode mid-meeting, restart it with the new `--mode`. Do not poll faster than 30 seconds; the transcript arrives in blocks anyway.
 5. **Handle the events** (they carry counts and times, never text):
-   - `NEW n utterance(s), latest at HH:MM:SS`: in `silent` mode, nothing to do. In `digest` and `active` modes, read `<state-dir>/new.txt` (only the utterances that poll brought) and update `<state-dir>/notes.md`; never re-read the whole transcript on an event.
+   - `NEW n utterance(s), latest at HH:MM:SS[; m revised]`: in `silent` mode, nothing to do. In `digest` and `active` modes, read `<state-dir>/new.txt` (only the utterances that poll brought or revised) and update `<state-dir>/notes.md`; never re-read the whole transcript on an event.
+   - `REVISED m utterance(s)`: Granola rewrote text it had already served, with no new speech. In `digest` and `active` modes, read `new.txt` and correct the lines of `notes.md` that came from the old text.
    - `WAITING ...`: the recording has not produced a transcript yet; keep waiting.
    - `ERROR ...`: one failed fetch; after 5 in a row the follower ends. A sign-in error is fixed as in the `granola` skill.
    - `ENDED ...`: the follower stopped (idle, maximum, or request). Tell the user.
